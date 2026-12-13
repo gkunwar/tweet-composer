@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# Publishing worker: runs Publisher every minute (FR-24).
+# Safe to run several copies at once; posts are claimed atomically.
+require_relative "../config/boot"
+
+$stdout.sync = true
+stop = false
+%w[INT TERM].each { |sig| trap(sig) { stop = true } }
+Cadence.logger.info(event: "worker_started", pid: Process.pid)
+
+until stop
+  started = Time.now
+  begin
+    Cadence::Publisher.run
+  rescue StandardError => e
+    Cadence.logger.error(event: "worker_error", error: "#{e.class}: #{e.message}")
+  end
+  # Sleep to the next minute boundary, waking early on shutdown.
+  wait = 60 - (Time.now - started)
+  while wait.positive? && !stop
+    sleep([wait, 1].min)
+    wait -= 1
+  end
+end
+Cadence.logger.info(event: "worker_stopped")

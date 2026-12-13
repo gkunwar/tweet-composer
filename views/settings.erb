@@ -1,0 +1,79 @@
+<section class="narrow stack-lg">
+  <h1>Settings</h1>
+  <% if saved %><p class="notice" role="status">Settings saved.</p><% end %>
+  <% case params["x"] when "connected" %><p class="notice" role="status">X account connected.</p>
+  <% when "failed", "cancelled" %><p class="error" role="alert">X didn't finish connecting. Try again.</p><% end %>
+
+  <div class="card">
+    <h2>X account</h2>
+    <% acct = x_account %>
+    <% if acct %>
+      <div class="x-account">
+        <% if acct.avatar_url %><img src="<%= h acct.avatar_url %>" alt="" width="48" height="48"><% end %>
+        <div>
+          <strong>@<%= h acct.handle %></strong>
+          <div class="small <%= acct.connected? ? "muted" : "error" %>">
+            <%= acct.connected? ? "Connected" : "Needs to be reconnected" %>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <% unless acct.connected? %><a class="btn btn-primary" href="/api/x/connect?return_to=/settings">Reconnect X</a><% end %>
+        <button class="btn btn-danger" id="disconnect" type="button">Disconnect</button>
+      </div>
+      <p class="small muted">Disconnecting revokes Cadence's access and pauses your scheduled posts.</p>
+    <% else %>
+      <p>No X account connected.</p>
+      <a class="btn btn-primary" href="/api/x/connect?return_to=/settings">Connect X</a>
+    <% end %>
+  </div>
+
+  <form class="card stack" method="post" action="/settings">
+    <input type="hidden" name="csrf" value="<%= h csrf_token %>">
+    <h2>Preferences</h2>
+    <label for="timezone">Time zone</label>
+    <select id="timezone" name="timezone">
+      <% TZInfo::Timezone.all_identifiers.each do |tz| %>
+        <option value="<%= tz %>" <%= "selected" if tz == current_user.timezone %>><%= tz %></option>
+      <% end %>
+    </select>
+
+    <label for="voice">How I write</label>
+    <textarea id="voice" name="voice_profile" rows="4" maxlength="1000"><%= h current_user.voice_profile %></textarea>
+    <p class="small muted">Up to 1,000 characters. Included in every draft.</p>
+
+    <fieldset>
+      <legend>Email me</legend>
+      <label class="switch"><input type="checkbox" name="notify_failures" value="1" <%= "checked" if current_user.notify_failures %>> When a scheduled post fails or is missed</label>
+      <label class="switch"><input type="checkbox" name="notify_digest" value="1" <%= "checked" if current_user.notify_digest %>> A daily digest of what posted</label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit">Save settings</button>
+  </form>
+
+  <form class="card stack" method="post" action="/logout">
+    <input type="hidden" name="csrf" value="<%= h csrf_token %>">
+    <h2>Session</h2>
+    <p class="small muted">Signed in as <%= h current_user.email %></p>
+    <button class="btn" type="submit">Sign out</button>
+  </form>
+
+  <form class="card stack danger-zone" method="post" action="/account/delete">
+    <input type="hidden" name="csrf" value="<%= h csrf_token %>">
+    <h2>Delete account</h2>
+    <p>This deletes your posts, drafts, and images, and revokes Cadence's access to X. It can't be undone.</p>
+    <label for="confirm">Type DELETE to confirm</label>
+    <input id="confirm" name="confirm" autocomplete="off" pattern="DELETE" required>
+    <button class="btn btn-danger" type="submit">Delete my account</button>
+  </form>
+</section>
+<script type="module">
+  import { api, toast } from "/js/common.js";
+  document.getElementById("disconnect")?.addEventListener("click", async () => {
+    if (!confirm("Disconnect X? Your scheduled posts will be paused.")) return;
+    try {
+      await api("/api/x/disconnect", { method: "POST" });
+      toast("X disconnected");
+      location.reload();
+    } catch (e) { toast(e.message, "error"); }
+  });
+</script>
