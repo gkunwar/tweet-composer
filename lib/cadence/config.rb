@@ -9,6 +9,10 @@ module Cadence
     def production? = env == "production"
     def test? = env == "test"
 
+    # HTTPS redirect, HSTS and secure cookies. On by default in production;
+    # FORCE_SSL=0 allows plain-HTTP access (e.g. http://<server-ip>:9292).
+    def force_ssl? = production? && ENV.fetch("FORCE_SSL", "1") != "0"
+
     def app_url = ENV.fetch("APP_URL", "http://localhost:9292").chomp("/")
     def database_url = ENV.fetch("DATABASE_URL", "sqlite://db/#{env}.sqlite3")
     def storage_dir = ENV.fetch("STORAGE_DIR", "storage/uploads")

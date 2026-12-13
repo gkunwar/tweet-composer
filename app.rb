@@ -22,16 +22,16 @@ module Cadence
       set :host_authorization, { permitted_hosts: [] } # APP_URL decides the host
       use Rack::Session::Cookie,
           key: "cadence.session", secret: Config.session_secret, same_site: :lax,
-          secure: Config.production?, httponly: true, expire_after: 60 * 60 * 24 * 30
+          secure: Config.force_ssl?, httponly: true, expire_after: 60 * 60 * 24 * 30
     end
 
     # ---------- filters ----------
 
     before do
-      if Config.production? && request.scheme != "https" && request.env["HTTP_X_FORWARDED_PROTO"] != "https"
+      if Config.force_ssl? && request.scheme != "https" && request.env["HTTP_X_FORWARDED_PROTO"] != "https"
         redirect "https://#{request.host}#{request.fullpath}", 301
       end
-      headers "Strict-Transport-Security" => "max-age=31536000; includeSubDomains" if Config.production?
+      headers "Strict-Transport-Security" => "max-age=31536000; includeSubDomains" if Config.force_ssl?
       headers "X-Content-Type-Options" => "nosniff", "Referrer-Policy" => "strict-origin-when-cross-origin",
               "X-Frame-Options" => "DENY"
       session[:csrf] ||= SecureRandom.hex(32)
