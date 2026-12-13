@@ -1,0 +1,12 @@
+<section class="queue">
+  <h1>Queue</h1>
+  <div class="tabs" role="tablist" aria-label="Post status">
+    <button role="tab" id="tab-scheduled" aria-controls="panel" data-tab="scheduled">Scheduled</button>
+    <button role="tab" id="tab-posted" aria-controls="panel" data-tab="posted">Posted</button>
+    <button role="tab" id="tab-failed" aria-controls="panel" data-tab="failed">Failed / missed</button>
+  </div>
+  <div id="panel" role="tabpanel" tabindex="0" aria-busy="true">
+    <p class="muted">Loading…</p>
+  </div>
+</section>
+<script type="module" src="/js/queue.js"></script>

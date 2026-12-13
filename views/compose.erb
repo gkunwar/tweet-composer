@@ -1,0 +1,111 @@
+<div class="compose">
+  <section class="card compose-input" aria-labelledby="compose-h">
+    <h1 id="compose-h">What's going on?</h1>
+    <form id="compose-form" class="stack" novalidate>
+      <label for="context" class="sr-only">What's going on</label>
+      <textarea id="context" name="context" rows="6" maxlength="4000" required
+        placeholder="Shipped dark mode today after 3 weekends of yak-shaving. Users asked for it more than anything else."></textarea>
+      <div class="hint"><span id="context-count">0</span> / 4,000</div>
+
+      <fieldset>
+        <legend>Mood</legend>
+        <div class="mood-grid" role="radiogroup" aria-label="Mood">
+          <% Cadence::App::MOODS.each_with_index do |(label, emoji), i| %>
+            <label class="mood">
+              <input type="radio" name="mood" value="<%= label %>" <%= "checked" if i.zero? %>>
+              <span><span aria-hidden="true"><%= emoji %></span> <%= label %></span>
+            </label>
+          <% end %>
+        </div>
+        <label for="custom-mood" class="small">Or describe your mood</label>
+        <input id="custom-mood" type="text" maxlength="120" placeholder="tired but proud">
+      </fieldset>
+
+      <div>
+        <span class="label" id="image-label">Image <span class="muted">(optional)</span></span>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-labelledby="image-label"
+             aria-describedby="drop-hint">
+          <input id="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <span id="drop-hint">Drop an image or <u>choose a file</u> (JPEG, PNG, WebP, GIF up to 5 MB)</span>
+        </div>
+        <div id="image-preview" class="image-preview" hidden>
+          <img alt="Attached image preview">
+          <button type="button" class="btn btn-small" id="image-remove">Remove image</button>
+        </div>
+      </div>
+
+      <details class="options" open>
+        <summary>Options</summary>
+        <div class="option-row">
+          <fieldset class="seg">
+            <legend>Length</legend>
+            <label><input type="radio" name="length" value="short"><span>Short</span></label>
+            <label><input type="radio" name="length" value="medium" checked><span>Medium</span></label>
+            <label><input type="radio" name="length" value="long"><span>Long</span></label>
+          </fieldset>
+          <fieldset class="seg">
+            <legend>Hashtags</legend>
+            <label><input type="radio" name="hashtags" value="none" checked><span>None</span></label>
+            <label><input type="radio" name="hashtags" value="some"><span>1–2</span></label>
+          </fieldset>
+          <label class="switch"><input type="checkbox" id="emoji" checked> Emoji</label>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="generate">Write drafts</button>
+        <button type="button" class="btn" id="stop" hidden>Stop</button>
+        <button type="button" class="btn btn-ghost" id="write-own">Write my own</button>
+      </div>
+      <p id="compose-error" class="error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section class="compose-output" aria-labelledby="drafts-h">
+    <h2 id="drafts-h" class="sr-only">Drafts</h2>
+    <div id="drafts" class="drafts" aria-live="polite" aria-busy="false">
+      <p class="empty muted">Your drafts will show up here.</p>
+    </div>
+
+    <div id="send-panel" class="card send-panel" hidden>
+      <div class="seg" role="radiogroup" aria-label="When to post">
+        <label><input type="radio" name="send-mode" value="now" checked><span>Post now</span></label>
+        <label><input type="radio" name="send-mode" value="schedule"><span>Schedule</span></label>
+      </div>
+      <div id="schedule-fields" class="stack" hidden>
+        <div class="presets">
+          <button type="button" class="btn btn-small" data-preset="hour">In 1 hour</button>
+          <button type="button" class="btn btn-small" data-preset="tonight">Tonight 8 PM</button>
+          <button type="button" class="btn btn-small" data-preset="tomorrow">Tomorrow 9 AM</button>
+        </div>
+        <label for="schedule-at">Date and time <span class="muted">(<%= h current_user.timezone %>)</span></label>
+        <input type="datetime-local" id="schedule-at">
+        <p id="schedule-resolved" class="small muted" aria-live="polite"></p>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="send">Post now</button>
+    </div>
+  </section>
+</div>
+
+<template id="draft-template">
+  <article class="card draft" tabindex="-1">
+    <header class="draft-head">
+      <span class="angle"></span>
+      <div class="ring" role="img">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" cx="18" cy="18" r="15"/></svg>
+        <span class="ring-num" aria-hidden="true"></span>
+      </div>
+    </header>
+    <label class="sr-only">Draft text</label>
+    <textarea rows="4"></textarea>
+    <p class="warn small" hidden></p>
+    <div class="chips" role="group" aria-label="Refine">
+      <button type="button" class="chip" data-refine="shorter">Shorter</button>
+      <button type="button" class="chip" data-refine="punchier">Punchier</button>
+      <button type="button" class="chip" data-refine="funnier">Funnier</button>
+      <button type="button" class="chip" data-refine="question">Add a question</button>
+    </div>
+    <button type="button" class="btn btn-block use">Use this</button>
+  </article>
+</template>
+<script type="module" src="/js/compose.js"></script>

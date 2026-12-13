@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= h csrf_token %>">
+  <title>Cadence</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script>
+    window.CADENCE = <%= JSON.generate({ timezone: current_user&.timezone || "UTC" }) %>;
+  </script>
+  <script type="module" src="/js/common.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <% if current_user %>
+    <header class="topbar">
+      <a class="brand" href="/compose">Cadence</a>
+      <nav aria-label="Main">
+        <a href="/compose" <%= 'aria-current="page"' if request.path_info == "/compose" %>>Compose</a>
+        <a href="/queue" <%= 'aria-current="page"' if request.path_info == "/queue" %>>Queue</a>
+        <a href="/settings" <%= 'aria-current="page"' if request.path_info == "/settings" %>>Settings</a>
+      </nav>
+      <% if (acct = x_account) && acct.connected? %>
+        <span class="account-chip" title="Connected X account">
+          <% if acct.avatar_url %><img src="<%= h acct.avatar_url %>" alt="" width="24" height="24"><% end %>
+          @<%= h acct.handle %>
+        </span>
+      <% end %>
+    </header>
+    <% if x_account && x_account.status == "needs_reconnect" %>
+      <div class="banner banner-warn" role="alert">
+        Cadence lost access to your X account, so scheduled posts are paused.
+        <a href="/api/x/connect?return_to=/settings">Reconnect X</a>
+      </div>
+    <% elsif x_account.nil? && request.path_info != "/onboarding" %>
+      <div class="banner" role="status">
+        Connect your X account to post and schedule. <a href="/api/x/connect?return_to=/settings">Connect X</a>
+      </div>
+    <% end %>
+  <% end %>
+  <main id="main" tabindex="-1">
+    <%= yield %>
+  </main>
+  <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

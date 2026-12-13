@@ -1,0 +1,30 @@
+<section class="narrow card">
+  <h1>Welcome to Cadence</h1>
+  <ol class="steps">
+    <li class="done">Sign in</li>
+    <li class="<%= x_account&.connected? ? "done" : "current" %>">Connect X</li>
+    <li class="<%= x_account&.connected? ? "current" : "" %>">Your voice (optional)</li>
+  </ol>
+
+  <% if params["x"] == "failed" || params["x"] == "cancelled" %>
+    <p class="error" role="alert">X didn't finish connecting. Try again.</p>
+  <% end %>
+
+  <% if x_account&.connected? %>
+    <p>Connected as <strong>@<%= h x_account.handle %></strong>.</p>
+  <% else %>
+    <p>Cadence posts to X for you, including scheduled posts while you're away.</p>
+    <p><a class="btn btn-primary" href="/api/x/connect?return_to=/onboarding">Connect X</a></p>
+  <% end %>
+
+  <form method="post" action="/onboarding" class="stack">
+    <input type="hidden" name="csrf" value="<%= h csrf_token %>">
+    <label for="voice">How do you write? <span class="muted">(optional)</span></label>
+    <textarea id="voice" name="voice_profile" rows="4" maxlength="1000"
+      placeholder="e.g. Lowercase, dry humor, short sentences. I build developer tools and share what I learn."><%= h current_user.voice_profile %></textarea>
+    <p class="muted small">Every draft starts from this. You can change it later in Settings.</p>
+    <button class="btn <%= x_account&.connected? ? "btn-primary" : "" %>" type="submit">
+      <%= x_account&.connected? ? "Start writing" : "Skip for now" %>
+    </button>
+  </form>
+</section>
