@@ -7,11 +7,20 @@ An AI post composer and auto-scheduler for X, built with Sinatra. The spec is in
 ```sh
 bundle install
 cp .env.example .env        # fill in the secrets (see below)
-bundle exec rackup          # web app on http://localhost:9292
-bundle exec bin/worker      # publishing worker, in a second terminal
+bin/tweet-composer          # web app on port 9292 plus the publishing worker
 ```
 
-Or run both with a Procfile runner: `foreman start`.
+`bin/tweet-composer` runs both processes in the foreground; Ctrl-C stops both. To run in the background:
+
+```sh
+bin/tweet-composer start      # logs go to log/web.log and log/worker.log
+bin/tweet-composer status
+bin/tweet-composer logs
+bin/tweet-composer restart    # after changing .env or pulling code
+bin/tweet-composer stop
+```
+
+`PORT` (default 9292) and `BIND` (default 0.0.0.0) can be set in `.env`. Database migrations run on each start.
 
 In development, sign-in emails are written to the log, and the login page also shows the link.
 
