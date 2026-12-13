@@ -96,6 +96,8 @@ module Cadence
       "account_needs_reconnect" => "Cadence lost access to your X account. Reconnect it in Settings, then retry.",
       "missed" => "This post was too far overdue to publish safely. Reschedule it or post it now.",
       "retries_exhausted" => "X kept failing after several tries. Try again in a few minutes.",
+      "x_credits_depleted" => "The X developer account behind Cadence is out of API credits. " \
+                              "Add credits in the X developer portal, then retry.",
       "media_missing" => "The attached image is no longer available. Remove it or attach another one."
     }.freeze
 

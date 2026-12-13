@@ -111,6 +111,16 @@ class PublisherTest < Minitest::Test
     assert_match(/duplicate/, post.public_json[:error_message])
   end
 
+  def test_out_of_credits_fails_with_clear_reason
+    post = make_post(make_user)
+    stub_create_post(status: 402, body: { title: "CreditsDepleted", detail: "credits depleted" })
+    P.run
+    post.refresh
+    assert_equal "failed", post.status
+    assert_equal "x_credits_depleted", post.last_error
+    assert_match(/out of API credits/, post.public_json[:error_message])
+  end
+
   def test_overdue_post_is_missed
     post = make_post(make_user, at: Time.now.utc - 13 * 3600)
     stub_create_post
