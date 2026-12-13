@@ -3,9 +3,22 @@
     <h1 id="compose-h">What's going on?</h1>
     <form id="compose-form" class="stack" novalidate>
       <label for="context" class="sr-only">What's going on</label>
-      <textarea id="context" name="context" rows="6" maxlength="4000" required
+      <textarea id="context" name="context" rows="6" maxlength="4000"
         placeholder="Shipped dark mode today after 3 weekends of yak-shaving. Users asked for it more than anything else."></textarea>
       <div class="hint"><span id="context-count">0</span> / 4,000</div>
+
+      <div class="stack">
+        <label for="link">Link <span class="muted">(optional)</span></label>
+        <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/article"
+               aria-describedby="link-status">
+        <p id="link-status" class="small muted" aria-live="polite"></p>
+        <div id="link-card" class="link-card" hidden>
+          <div class="link-site small muted"></div>
+          <strong class="link-title"></strong>
+          <p class="link-desc small muted"></p>
+          <button type="button" class="btn btn-small" id="link-remove">Remove link</button>
+        </div>
+      </div>
 
       <fieldset>
         <legend>Mood</legend>

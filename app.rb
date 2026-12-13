@@ -95,6 +95,14 @@ module Cadence
 
       def x_account = current_user&.x_account
 
+      # nil for a blank link; halts with a readable message for a bad or private one.
+      def fetch_link(url)
+        return nil if url.to_s.strip.empty?
+        LinkPreview.fetch_or_bare(url)
+      rescue LinkPreview::Error => e
+        halt_json(422, e.message)
+      end
+
       def require_x!
         acct = x_account
         return acct if acct&.connected?
@@ -340,7 +348,8 @@ module Cadence
       user = require_user!
       p = body_params
       context = p["context"].to_s.strip
-      halt_json(422, "Tell Cadence what's going on first.") if context.empty?
+      link = fetch_link(p["link_url"])
+      halt_json(422, "Tell Cadence what's going on, or add a link.") if context.empty? && link.nil?
       halt_json(422, "Keep the context under #{MAX_CONTEXT} characters.") if context.length > MAX_CONTEXT
       mood = p["mood"].to_s.strip[0, 120]
       mood = "Upbeat" if mood.empty?
@@ -355,7 +364,7 @@ module Cadence
       begin
         drafts = DraftWriter.new.generate(
           context: context, mood: mood, voice_profile: user.voice_profile,
-          image: media && { data: media.data, mime_type: media.mime_type },
+          image: media && { data: media.data, mime_type: media.mime_type }, link: link,
           length: p["length"].to_s, hashtags: p["hashtags"].to_s, emoji: p["emoji"] != false && p["emoji"] != "false"
         )
       rescue DraftWriter::Error => e
@@ -365,6 +374,12 @@ module Cadence
                            latency_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
       end
       json(drafts: drafts.map { _1.merge(length: TweetLength.weighted(_1[:text])) })
+    end
+
+    post "/api/links/preview" do
+      require_user!
+      link = fetch_link(body_params["url"]) || halt_json(422, "Paste a link first.")
+      json(link: link)
     end
 
     post "/api/drafts/refine" do

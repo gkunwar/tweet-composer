@@ -12,6 +12,7 @@ const resolved = $("#schedule-resolved");
 const errorBox = $("#compose-error");
 
 let mediaId = null;
+let link = null; // { url, title, description, site_name } once previewed
 let selected = null; // the draft card chosen for sending
 let controller = null;
 let schedule = null; // { scheduled_at } or { scheduled_local }
@@ -68,13 +69,65 @@ $("#image-remove").addEventListener("click", () => {
   dropzone.focus();
 });
 
+// ---------- link ----------
+
+const linkInput = $("#link");
+const linkStatus = $("#link-status");
+const linkCard = $("#link-card");
+let linkRequest = null;
+
+function showLink(data) {
+  link = data;
+  linkCard.hidden = !data;
+  if (!data) return;
+  $(".link-site", linkCard).textContent = data.site_name || "";
+  $(".link-title", linkCard).textContent = data.title || data.url;
+  $(".link-desc", linkCard).textContent = data.description || "";
+  linkStatus.textContent = data.unreadable
+    ? "Couldn't read that page, so drafts will rely on your context. The link will still be posted."
+    : "";
+}
+
+// Fetches the preview for whatever is in the Link field. Returns false if the link is unusable.
+async function previewLink() {
+  const url = linkInput.value.trim();
+  if (!url) { showLink(null); linkStatus.textContent = ""; return true; }
+  if (link && (link.url === url || link.input === url)) return true;
+  linkStatus.textContent = "Reading the page…";
+  linkInput.setAttribute("aria-busy", "true");
+  const request = (linkRequest = api("/api/links/preview", { method: "POST", body: { url } }));
+  try {
+    const res = await request;
+    if (request !== linkRequest) return true; // a newer link replaced this one
+    showLink({ ...res.link, input: url });
+    return true;
+  } catch (e) {
+    if (request !== linkRequest) return true;
+    showLink(null);
+    linkStatus.textContent = e.message;
+    return false;
+  } finally {
+    linkInput.removeAttribute("aria-busy");
+  }
+}
+
+linkInput.addEventListener("change", previewLink);
+linkInput.addEventListener("paste", () => setTimeout(previewLink, 0));
+$("#link-remove").addEventListener("click", () => {
+  linkInput.value = "";
+  showLink(null);
+  linkStatus.textContent = "";
+  linkInput.focus();
+});
+
 // ---------- drafts ----------
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.hidden = true;
-  if (!context.value.trim()) {
-    errorBox.textContent = "Tell Cadence what's going on first.";
+  if (!(await previewLink())) { linkInput.focus(); return; }
+  if (!context.value.trim() && !link) {
+    errorBox.textContent = "Tell Cadence what's going on, or add a link.";
     errorBox.hidden = false;
     context.focus();
     return;
@@ -89,6 +142,7 @@ form.addEventListener("submit", async (e) => {
         context: context.value,
         mood: mood(),
         media_id: mediaId,
+        link_url: link?.url,
         length: form.querySelector('input[name="length"]:checked').value,
         hashtags: form.querySelector('input[name="hashtags"]:checked').value,
         emoji: $("#emoji").checked,
@@ -112,10 +166,12 @@ $("#stop").addEventListener("click", () => controller?.abort());
 
 $("#write-own").addEventListener("click", () => {
   draftsBox.querySelector(".empty")?.remove();
-  const card = addDraft({ angle: "Your own", text: "" }, true);
+  const card = addDraft({ angle: "Your own", text: link ? `\n\n${link.url}` : "" }, true);
   sendPanel.hidden = false;
   select(card);
-  card.querySelector("textarea").focus();
+  const ta = card.querySelector("textarea");
+  ta.focus();
+  ta.setSelectionRange(0, 0); // type above the link
 });
 
 function setLoading(on) {
@@ -279,6 +335,7 @@ function resetComposer() {
   $("#context-count").textContent = "0";
   $("#custom-mood").value = "";
   $("#image-remove").click();
+  $("#link-remove").click();
   draftsBox.innerHTML = '<p class="empty muted">Your drafts will show up here.</p>';
   selected = null;
   sendPanel.hidden = true;
