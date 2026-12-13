@@ -167,6 +167,9 @@ module Cadence
         raise TransientError.new("X #{status}: #{detail}", status: status, ambiguous: ambiguous)
       when 401
         raise AuthError.new("unauthorized: #{detail}", status: 401)
+      when 402
+        # The developer account is out of API credits; nothing posts until it's topped up.
+        raise PermanentError.new(detail.to_s, code: "x_credits_depleted", status: 402)
       else
         code = detail.to_s.match?(/duplicate/i) ? "duplicate_content" : "content_rejected: #{detail}"
         raise PermanentError.new(detail.to_s, code: code, status: status)
